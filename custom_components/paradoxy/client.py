@@ -32,7 +32,7 @@ COMMAND_TIMEOUT = 5.0
 INTER_COMMAND_DELAY = 0.05
 RECONNECT_MIN = 2.0
 RECONNECT_MAX = 60.0
-DELAY_MAX = 180.0  # longest exit/entry delay we believe without a status event
+DELAY_MAX = 270.0  # longest exit/entry delay we believe without news (EVO maximum is 255 s)
 
 ARM_STATES = {
     "D": "disarmed",
@@ -100,6 +100,7 @@ class AreaState:
     exit_delay: bool = False
     entry_delay: bool = False
     delay_since: float = 0.0  # monotonic time the delay flag was set
+    exit_assumed: bool = False  # exit_delay set by our own arm command, not reported by the panel
     known: bool = False
 
     @property
@@ -108,7 +109,7 @@ class AreaState:
             return "triggered"
         if self.entry_delay:
             return "pending"
-        if self.exit_delay and self.arm != "D":
+        if self.exit_delay:  # the panel still reports "D" while the exit delay runs
             return "arming"
         return ARM_STATES.get(self.arm, "disarmed")
 
@@ -225,16 +226,20 @@ class PRT3Client:
         if not self.user_code:
             raise PRT3CommandError("no user code configured")
         await self._command_ok(f"AA{area:03d}{mode}{self.user_code}")
+        self._set_exit_delay(area)
         self._schedule_area_refresh(area)
 
     async def quick_arm(self, area: int, mode: ArmMode = "A") -> None:
         await self._command_ok(f"AQ{area:03d}{mode}")
+        self._set_exit_delay(area)
         self._schedule_area_refresh(area)
 
     async def disarm(self, area: int) -> None:
         if not self.user_code:
             raise PRT3CommandError("no user code configured")
         await self._command_ok(f"AD{area:03d}{self.user_code}")
+        self._set_arm_hint(area, armed=False)
+        self._notify()
         self._schedule_area_refresh(area)
 
     async def virtual_input(self, number: int, closed: bool) -> None:
@@ -458,14 +463,27 @@ class PRT3Client:
             else:
                 a.arm = "D"
                 a.in_alarm = False
-                a.exit_delay = a.entry_delay = False
+                a.exit_delay = a.entry_delay = a.exit_assumed = False
             a.known = True
+
+    def _set_exit_delay(self, area: int) -> None:
+        """The panel accepted an arm command: show "arming" until it reports armed.
+
+        During the exit delay RA still answers "D", so without this the area would look
+        disarmed and could not be disarmed again from the UI.
+        """
+        for a in self._areas_for(area):
+            if a.arm == "D":
+                a.exit_delay = a.exit_assumed = True
+                a.entry_delay = False
+                a.delay_since = time.monotonic()
+        self._notify()
 
     def _handle_status1(self, number: int, area: int) -> None:
         for a in self._areas_for(area):
             if number in (0, 1, 2, 3):
                 a.arm = "AFSI"[number]
-                a.exit_delay = False  # status "armed" arrives once the exit delay has run out
+                a.exit_delay = a.exit_assumed = False  # "armed" arrives once the exit delay has run out
             elif number in (4, 5, 6, 7):
                 a.in_alarm = True
             a.known = True
@@ -540,7 +558,10 @@ class PRT3Client:
             return
         flags = reply[5:11]
         new_arm = flags[0] if flags[0] in ARM_STATES else a.arm
-        if new_arm != a.arm:
+        if a.exit_assumed:
+            if new_arm != "D":  # RA says armed: the exit delay we assumed is over
+                a.exit_delay = a.exit_assumed = False
+        elif new_arm != a.arm:
             a.exit_delay = a.entry_delay = False
         a.arm = new_arm
         a.zone_in_memory = flags[1] == "M"
@@ -548,10 +569,15 @@ class PRT3Client:
         a.not_ready = flags[3] == "N"
         a.in_programming = flags[4] == "P"
         a.in_alarm = flags[5] == "A"
-        if a.arm == "D" or a.in_alarm:
-            a.exit_delay = a.entry_delay = False
+        if a.in_alarm:
+            a.exit_delay = a.entry_delay = a.exit_assumed = False
         elif (a.exit_delay or a.entry_delay) and time.monotonic() - a.delay_since > DELAY_MAX:
-            a.exit_delay = a.entry_delay = False  # the panel never told us it ended; assume it has
+            # the panel never told us it ended; assume it has
+            a.exit_delay = a.entry_delay = a.exit_assumed = False
+        if a.arm == "D":
+            a.entry_delay = False
+            if not a.exit_assumed:  # while we assume an exit delay, "D" is what RA is expected to say
+                a.exit_delay = False
         if len(reply) >= 12:
             a.strobe = reply[11] == "S"
         a.known = True

@@ -21,6 +21,7 @@ async def panel(socket_enabled):
     server = await asyncio.start_server(p.handle, "127.0.0.1", 0)
     port = server.sockets[0].getsockname()[1]
     yield p, port
+    p.close()
     for w in list(p.clients):
         w.close()
     server.close()
@@ -89,6 +90,38 @@ async def test_reconnect(panel):
         w.close()
     assert await wait_for(lambda: not c.state.connected, timeout=3)
     assert await wait_for(lambda: c.state.connected, timeout=6)
+    await c.stop()
+
+
+@pytest.mark.asyncio
+async def test_exit_delay_shows_arming_and_can_be_disarmed(panel):
+    p, port = panel
+    p.exit_delay = 1.0
+    c = PRT3Client("127.0.0.1", port, areas=1, zones=2, user_code="1234", poll_interval=60)
+    await c.start()
+    assert await wait_for(lambda: all(z.known for z in c.state.zones.values()))
+    area = c.state.areas[1]
+
+    # the panel still answers "D" during the exit delay; we must show "arming" anyway
+    await c.arm(1, "A")
+    assert area.ha_state == "arming"
+    await c.refresh_area(1)
+    assert area.arm == "D"
+    assert area.ha_state == "arming"
+
+    # disarm before the delay runs out
+    await c.disarm(1)
+    assert area.ha_state == "disarmed"
+    await asyncio.sleep(1.2)
+    await c.refresh_area(1)
+    assert area.ha_state == "disarmed"
+
+    # let it run out this time
+    await c.arm(1, "A")
+    assert area.ha_state == "arming"
+    assert await wait_for(lambda: area.ha_state == "armed_away")
+    await c.disarm(1)
+    assert await wait_for(lambda: area.ha_state == "disarmed")
     await c.stop()
 
 

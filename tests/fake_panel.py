@@ -20,6 +20,9 @@ class Panel:
         self.arm = {a: "D" for a in range(1, AREAS + 1)}
         self.alarm = {a: False for a in range(1, AREAS + 1)}
         self.clients: list[asyncio.StreamWriter] = []
+        self.exit_delay = 0.0  # seconds; 0 arms at once
+        self._arming: dict[int, asyncio.TimerHandle] = {}
+        self._timers: list[asyncio.TimerHandle] = []
 
     def reply(self, cmd: str) -> str | None:
         k, n = cmd[:2], cmd[2:5]
@@ -43,8 +46,14 @@ class Panel:
             mode, code = cmd[5], cmd[6:]
             if code != CODE or num not in self.arm:
                 return cmd[:5] + "&fail"
+            if self.exit_delay:  # like the real panel: RA keeps saying "D" until the delay ends
+                self._cancel_arming(num)
+                self._arming[num] = asyncio.get_running_loop().call_later(
+                    self.exit_delay, self._armed, num, mode
+                )
+                return cmd[:5] + "&ok"
             self.arm[num] = mode
-            asyncio.get_running_loop().call_later(0.2, self.broadcast, f"G010N001A{num:03d}")
+            self._later(0.2, self.broadcast, f"G010N001A{num:03d}")
             return cmd[:5] + "&ok"
         if k == "AQ":
             self.arm[num] = cmd[5]
@@ -52,13 +61,34 @@ class Panel:
         if k == "AD":
             if cmd[5:] != CODE or num not in self.arm:
                 return cmd[:5] + "&fail"
+            self._cancel_arming(num)
             self.arm[num] = "D"
             self.alarm[num] = False
-            asyncio.get_running_loop().call_later(0.2, self.broadcast, f"G014N001A{num:03d}")
+            self._later(0.2, self.broadcast, f"G014N001A{num:03d}")
             return cmd[:5] + "&ok"
         if k in ("VO", "VC", "UK"):
             return cmd[:5] + "&ok"
         return None
+
+    def _later(self, delay: float, fn, *args) -> None:
+        self._timers.append(asyncio.get_running_loop().call_later(delay, fn, *args))
+
+    def close(self) -> None:
+        """Cancel events that have not been sent yet."""
+        for timer in [*self._timers, *self._arming.values()]:
+            timer.cancel()
+        self._timers.clear()
+        self._arming.clear()
+
+    def _cancel_arming(self, num: int) -> None:
+        timer = self._arming.pop(num, None)
+        if timer:
+            timer.cancel()
+
+    def _armed(self, num: int, mode: str) -> None:
+        self._arming.pop(num, None)
+        self.arm[num] = mode
+        self.broadcast(f"G010N001A{num:03d}")
 
     def broadcast(self, line: str) -> None:
         for w in list(self.clients):

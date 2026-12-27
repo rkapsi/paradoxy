@@ -37,6 +37,7 @@ async def panel(socket_enabled):
     server = await asyncio.start_server(p.handle, "127.0.0.1", 0)
     port = server.sockets[0].getsockname()[1]
     yield p, port
+    p.close()
     for w in list(p.clients):
         w.close()
     server.close()
