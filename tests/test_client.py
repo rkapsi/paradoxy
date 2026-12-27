@@ -1,6 +1,7 @@
 """Client tests against the in-process fake panel (no Home Assistant needed)."""
 
 import asyncio
+import logging
 import sys
 from pathlib import Path
 
@@ -10,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "custom_components" / "paradoxy"))
 sys.path.insert(0, str(ROOT / "tests"))
 
-from client import PRT3Client, PRT3CommandError  # noqa: E402
+from client import PRT3Client, PRT3CommandError, _redact  # noqa: E402
 from fake_panel import Panel  # noqa: E402
 
 
@@ -89,3 +90,42 @@ async def test_reconnect(panel):
     assert await wait_for(lambda: not c.state.connected, timeout=3)
     assert await wait_for(lambda: c.state.connected, timeout=6)
     await c.stop()
+
+
+@pytest.mark.asyncio
+async def test_user_code_never_logged(panel, caplog):
+    p, port = panel
+    code = "1234"
+    caplog.set_level(logging.DEBUG)
+    c = PRT3Client("127.0.0.1", port, areas=1, zones=2, user_code=code, poll_interval=60)
+    await c.start()
+    assert await wait_for(lambda: all(z.known for z in c.state.zones.values()))
+
+    await c.arm(1, "A")
+    assert await wait_for(lambda: c.state.areas[1].ha_state == "armed_away")
+    await c.disarm(1)
+    assert await wait_for(lambda: c.state.areas[1].ha_state == "disarmed")
+
+    # a rejected command must not leak the code through the exception either
+    c.user_code = "9999"
+    with pytest.raises(PRT3CommandError) as rejected:
+        await c.disarm(1)
+    await c.stop()
+
+    assert "AA001A****" in caplog.text
+    assert "AD001****" in caplog.text
+    assert "AA001&ok" in caplog.text
+    assert code not in caplog.text
+    assert "9999" not in caplog.text
+    assert "9999" not in str(rejected.value)
+
+
+def test_redact():
+    assert _redact("AA001A1234") == "AA001A****"
+    assert _redact("AA001S123456") == "AA001S****"
+    assert _redact("AD0011234") == "AD001****"
+    assert _redact("AA001&ok") == "AA001&ok"
+    assert _redact("AD001&fail") == "AD001&fail"
+    assert _redact("AA001A") == "AA001A"
+    assert _redact("RA001") == "RA001"
+    assert _redact("G001N003A001") == "G001N003A001"

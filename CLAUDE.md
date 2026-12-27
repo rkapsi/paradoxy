@@ -30,6 +30,11 @@ Protocol PDF: `docs/paradox-ascii-protocol.pdf`.
 - `COMM&ok` / `COMM&fail` = module↔panel link. `!` = module RX buffer full.
 - One command outstanding at a time; 50 ms gap between commands.
 
+## Rules
+- Never log or raise with the raw user code; use `_redact()` (client.py). New code-carrying
+  commands go in `_CODE_START` / `CODE_COMMANDS`. A future `diagnostics.py` must redact
+  `CONF_USER_CODE` with `async_redact_data`.
+
 ## Dev
 ```
 python -m venv venv && venv/bin/pip install pytest-homeassistant-custom-component

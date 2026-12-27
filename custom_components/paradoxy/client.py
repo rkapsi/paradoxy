@@ -42,6 +42,20 @@ ARM_STATES = {
     "I": "armed_night",  # instant armed
 }
 
+# Commands that carry the panel user code, and where the code starts in them.
+# Any new code-carrying command must be added here so _redact() covers it.
+_CODE_START = {"AA": 6, "AD": 5}  # AA<area><mode><code>, AD<area><code>
+CODE_COMMANDS = tuple(_CODE_START)
+
+
+def _redact(text: str) -> str:
+    """Return a command or reply with the user code replaced, safe to log or raise."""
+    start = _CODE_START.get(text[:2])
+    if start is None or len(text) <= start or text[5:6] == "&":  # "&ok" / "&fail" reply
+        return text
+    return text[:start] + "****"
+
+
 ArmMode = str  # "A" regular, "F" force, "S" stay, "I" instant
 
 
@@ -316,7 +330,8 @@ class PRT3Client:
                     self._handle_line(line)
 
     def _handle_line(self, line: str) -> None:
-        _LOGGER.debug("<- %s", line)
+        shown = _redact(line)
+        _LOGGER.debug("<- %s", shown)
         if line == "!":
             _LOGGER.warning("module receive buffer full; slowing down")
             return
@@ -324,7 +339,7 @@ class PRT3Client:
             ok = line.endswith("&ok")
             if ok != self.state.comm_ok:
                 self.state.comm_ok = ok
-                _LOGGER.log(logging.INFO if ok else logging.ERROR, "module <-> panel link: %s", line)
+                _LOGGER.log(logging.INFO if ok else logging.ERROR, "module <-> panel link: %s", shown)
                 self._notify()
             return
         if (
@@ -338,7 +353,7 @@ class PRT3Client:
         if line.startswith("G") and len(line) >= 12 and line[4] == "N" and line[8] == "A":
             self._handle_event(line)
             return
-        _LOGGER.debug("unhandled line: %s", line)
+        _LOGGER.debug("unhandled line: %s", shown)
 
     # -- events
 
@@ -491,13 +506,13 @@ class PRT3Client:
             loop = asyncio.get_running_loop()
             self._pending_prefix = cmd[:5]
             self._pending_future = loop.create_future()
-            _LOGGER.debug("-> %s", cmd)
+            _LOGGER.debug("-> %s", _redact(cmd))
             try:
                 self._writer.write(cmd.encode("ascii") + CR)
                 await self._writer.drain()
                 reply = await asyncio.wait_for(self._pending_future, COMMAND_TIMEOUT)
             except asyncio.TimeoutError as err:
-                raise PRT3ConnectionError(f"timeout waiting for reply to {cmd[:5]}") from err
+                raise PRT3ConnectionError(f"timeout waiting for reply to {_redact(cmd)}") from err
             finally:
                 self._pending_prefix = None
                 self._pending_future = None
@@ -507,9 +522,9 @@ class PRT3Client:
     async def _command_ok(self, cmd: str) -> None:
         reply = await self.command(cmd)
         if reply.endswith("&fail"):
-            raise PRT3CommandError(f"panel rejected {cmd[:5]}")
+            raise PRT3CommandError(f"panel rejected {_redact(cmd)}")
         if not reply.endswith("&ok"):
-            _LOGGER.debug("unexpected reply to %s: %s", cmd[:5], reply)
+            _LOGGER.debug("unexpected reply to %s: %s", _redact(cmd), _redact(reply))
 
     def _fail_pending(self, why: str) -> None:
         fut = self._pending_future
