@@ -1,0 +1,51 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Paradox PRT3 / BUS2SER",
+        "description": "Connect to the serial-to-Ethernet server attached to the module's RS-232 port. The module must be in home-automation mode (section [016] option 4) at the same baud rate as the serial server.",
+        "data": {
+          "host": "Serial server host",
+          "port": "Serial server TCP port",
+          "areas": "Number of areas (partitions)",
+          "zones": "Highest zone number in use",
+          "user_code": "Panel user code for arming/disarming (optional)",
+          "allow_disarm": "Allow disarming from Home Assistant",
+          "poll_interval": "Area status poll interval (seconds)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No reply from the module. Check host, port, baud rate and section [016].",
+      "bad_code": "The user code must be 4 or 6 digits."
+    },
+    "abort": {
+      "already_configured": "This serial server is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Paradox PRT3 / BUS2SER options",
+        "data": {
+          "host": "Serial server host",
+          "port": "Serial server TCP port",
+          "areas": "Number of areas (partitions)",
+          "zones": "Highest zone number in use",
+          "user_code": "Panel user code for arming/disarming (optional)",
+          "allow_disarm": "Allow disarming from Home Assistant",
+          "poll_interval": "Area status poll interval (seconds)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No reply from the module. Check host, port, baud rate and section [016].",
+      "bad_code": "The user code must be 4 or 6 digits."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "zone": { "name": "Zone {zone}" }
+    }
+  }
+}

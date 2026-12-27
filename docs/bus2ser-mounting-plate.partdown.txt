@@ -1,0 +1,70 @@
+partdown 3
+part "BUS2SER mounting plate" {
+  material "PETG"
+  color "#2f6fb5"
+  made by print(walls: 3, infill: 30)
+  or made by print(process: "SLS"), material "PA12"
+  or made by laser, material "Acrylic" (density: 1180 kg/m3), warning "Standoffs must be glued on separately"
+
+  // The BUS2SER board is 143 x 53.5 mm; its DB9 and terminal block hang over the front edge (y = 0).
+  param board_w = 143 mm in 100..200 mm "Board width"
+  param board_d = 53.5 mm in 30..80 mm "Board depth"
+  param margin = 0 mm in 0..6 mm "Plate margin beside and behind the board"
+  param plate_t = 2 mm in 1.5..5 mm "Plate thickness"
+  param corner_r = 4 mm in 1..8 mm "Plate corner radius"
+  param hole_x = 132.5 mm in 50..180 mm "Hole spacing along the board"
+  param hole_y = 38 mm in 10..60 mm "Hole spacing front to back"
+  param hole_front = 10 mm in 3..20 mm "Front holes from the front edge"
+  param post_d = 7 mm in 4..10 mm "Standoff diameter"
+  param post_h = 4.5 mm in 3..10 mm "Standoff height above the plate"
+  param screw_d = 2.5 mm in 2..3 mm "Pilot hole for the 3 mm self-tapping screws"
+
+  let plate_w = board_w + 2 * margin
+  let plate_d = board_d + margin
+  let x_off = hole_x / 2
+  let y_rear = hole_front + hole_y
+  let posts_at = [[-x_off, hole_front], [x_off, hole_front], [-x_off, y_rear], [x_off, y_rear]]
+
+  // Flat plate, front edge flush with the board's front so the connectors stay clear.
+  sketch plate_plan on xy {
+    outline = rect(plate_w, plate_d, center: [0, plate_d / 2], corner: corner_r)
+  }
+  plate = extrude(plate_plan, plate_t)
+
+  // Four standoffs under the board's mounting holes.
+  sketch post_plan on plate.top {
+    posts = repeat(circle(d: post_d), at: posts_at)
+  }
+  posts = extrude(post_plan, post_h)
+
+  param rib_w = 3 mm in 2..6 mm "Rib width"
+  let rib_h = post_h / 2
+
+  // why: two diagonal ribs between opposite posts stiffen the thin plate against twist; half the post height.
+  sketch rib_plan on plate.top {
+    rib_a = slot(from: [-x_off, hole_front], to: [x_off, y_rear], width: rib_w)
+    rib_b = slot(from: [x_off, hole_front], to: [-x_off, y_rear], width: rib_w)
+  }
+  ribs = extrude(rib_plan, rib_h)
+
+  // why: a centre post where the ribs cross supports the middle of the board; no screw hole, the board just rests on it.
+  let centre = [0, (hole_front + y_rear) / 2]
+  sketch centre_post_plan on plate.top {
+    centre_post = circle(d: post_d, center: centre)
+  }
+  centre_post = extrude(centre_post_plan, post_h)
+
+  // why: pilot holes for 3 x 8 mm self-tapping screws: 6.36 mm of screw below the 1.64 mm board, in a 6.5 mm post + plate, so the tip stops 0.14 mm short of the underside. The user chose this height; the hole goes right through.
+  screws = hole(posts.end, at: posts_at, d: screw_d)
+
+  // why: a small fillet at each standoff base helps the posts resist snapping when a screw is overtightened.
+  post_feet = fillet(edges(plate.top, posts, concave), 1 mm)
+
+  // Soft bottom edge so the plate sits flat on the tape with no elephant's foot.
+  bottom_edge = chamfer(edges(plate.bottom, plate.sides), 0.6 mm)
+
+  frame print_bed = place(plate.bottom, at: [0, 0])
+
+  check min_wall >= 1.5 mm
+  check overhang <= 45 deg
+}
