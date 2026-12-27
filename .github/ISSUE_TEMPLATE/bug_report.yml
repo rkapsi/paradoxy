@@ -1,0 +1,42 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+    validations:
+      required: true
+  - type: input
+    id: integration_version
+    attributes:
+      label: Integration version
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Panel, module and serial server
+      placeholder: "EVO192 V3.20, BUS2SER V1.20, Waveshare RS232/485/422 to PoE ETH"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Debug log
+      description: |
+        Add to configuration.yaml, restart, reproduce, then paste the relevant lines.
+        ```yaml
+        logger:
+          logs:
+            custom_components.paradox_prt3: debug
+        ```
+        Remove your user code from the log before pasting.
+      render: text

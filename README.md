@@ -1,5 +1,8 @@
 # Paradox PRT3 / BUS2SER for Home Assistant
 
+[![Validate](https://github.com/rkapsi/paradoxy/actions/workflows/validate.yml/badge.svg)](https://github.com/rkapsi/paradoxy/actions/workflows/validate.yml)
+[![Tests](https://github.com/rkapsi/paradoxy/actions/workflows/tests.yml/badge.svg)](https://github.com/rkapsi/paradoxy/actions/workflows/tests.yml)
+
 A native Home Assistant integration for Paradox Digiplex EVO panels (EVO48, EVO96, EVO192, EVOHD)
 using the **APR-PRT3** or **BUS2SER** module's ASCII home-automation protocol, reached over a
 serial-to-Ethernet server. No MQTT broker, no add-on.
@@ -51,7 +54,9 @@ Expect `b'RA001DOOOOOO\r'` (area 1 disarmed) back.
 
 ## Install
 
-**HACS**: add this repository as a custom repository (type *Integration*), install, restart HA.
+**Marketplace / HACS**: search for *Paradox PRT3 / BUS2SER*, install, restart HA. Until the
+integration is listed in the default catalog, add `https://github.com/rkapsi/paradoxy` as a custom
+repository (type *Integration*) first.
 
 **Manual**: copy `custom_components/paradox_prt3` into your `config/custom_components/` and restart.
 
@@ -87,3 +92,9 @@ venv/bin/python -m pytest tests -q
 
 `tests/fake_panel.py` is a stand-alone fake module you can run and point the integration at:
 `python tests/fake_panel.py 4196`, then type `o 3` / `c 3` to open and close zone 3.
+
+### Releasing
+
+1. Bump `version` in `custom_components/paradox_prt3/manifest.json`.
+2. Create a GitHub **release** (not only a tag) named `vX.Y.Z` with the same version; the
+   `Release` workflow fails if they differ. HACS installs from releases.
