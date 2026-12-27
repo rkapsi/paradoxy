@@ -17,13 +17,16 @@ from .client import PRT3Client
 from .entity import PRT3Entity
 
 # Pick an icon/device class from the zone label the installer typed into the panel.
+# Door/window words match as a suffix too, so compounds work: "Välisuks", "Rõduuks",
+# "Katuseaken", "Haustür", "Etuovi". Motion comes before door so "Outdoor PIR" is motion.
+# A bare room name ("Garaaz", "Elutuba") says nothing about the sensor and stays OPENING.
 _CLASS_HINTS: list[tuple[re.Pattern[str], BinarySensorDeviceClass]] = [
-    (re.compile(r"\b(garage)\b", re.I), BinarySensorDeviceClass.GARAGE_DOOR),
-    (re.compile(r"\b(door|uks|ovi|tür|porte|puerta)\b", re.I), BinarySensorDeviceClass.DOOR),
-    (re.compile(r"\b(window|aken|ikkuna|fenster|fenêtre|ventana)\b", re.I), BinarySensorDeviceClass.WINDOW),
-    (re.compile(r"\b(pir|motion|liikumis|liike|bewegung|mouvement)\b", re.I), BinarySensorDeviceClass.MOTION),
-    (re.compile(r"\b(smoke|suits|savu|rauch|fumée)\b", re.I), BinarySensorDeviceClass.SMOKE),
-    (re.compile(r"\b(glass|klaas|lasi|glas)\b", re.I), BinarySensorDeviceClass.TAMPER),
+    (re.compile(r"\bgarage\b|garaa[zž]i?uks", re.I), BinarySensorDeviceClass.GARAGE_DOOR),
+    (re.compile(r"\b(pir|motion)\b|liikumis|liike|bewegung|mouvement", re.I), BinarySensorDeviceClass.MOTION),
+    (re.compile(r"\bsmoke\b|suits|tulekahju|savu|rauch|fumée", re.I), BinarySensorDeviceClass.SMOKE),
+    (re.compile(r"(door|uks|uksed|ukse|ovi|tür|porte|puerta)\b", re.I), BinarySensorDeviceClass.DOOR),
+    (re.compile(r"(window|aken|aknad|akna|ikkuna|fenster|fenêtre|ventana)\b", re.I), BinarySensorDeviceClass.WINDOW),
+    (re.compile(r"\b(glass|klaas|lasi|glas)\b|klaasipuru", re.I), BinarySensorDeviceClass.TAMPER),
 ]
 
 
