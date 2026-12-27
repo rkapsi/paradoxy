@@ -14,7 +14,7 @@ from homeassistant.exceptions import HomeAssistantError
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fake_panel import Panel  # noqa: E402
 
-from custom_components.paradox_prt3.const import (  # noqa: E402
+from custom_components.paradoxy.const import (  # noqa: E402
     CONF_ALLOW_DISARM,
     CONF_AREAS,
     CONF_POLL_INTERVAL,

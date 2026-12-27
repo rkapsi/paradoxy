@@ -36,7 +36,7 @@ body:
         ```yaml
         logger:
           logs:
-            custom_components.paradox_prt3: debug
+            custom_components.paradoxy: debug
         ```
         Remove your user code from the log before pasting.
       render: text

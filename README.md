@@ -58,7 +58,7 @@ Expect `b'RA001DOOOOOO\r'` (area 1 disarmed) back.
 integration is listed in the default catalog, add `https://github.com/rkapsi/paradoxy` as a custom
 repository (type *Integration*) first.
 
-**Manual**: copy `custom_components/paradox_prt3` into your `config/custom_components/` and restart.
+**Manual**: copy `custom_components/paradoxy` into your `config/custom_components/` and restart.
 
 Then *Settings → Devices & services → Add integration → Paradox PRT3 / BUS2SER* and fill in:
 
@@ -86,7 +86,8 @@ Disarming from the HA UI asks for a PIN; it must equal the configured user code.
 ## Development
 
 ```
-python -m venv venv && venv/bin/pip install homeassistant pytest-homeassistant-custom-component
+python -m venv venv && venv/bin/pip install pytest-homeassistant-custom-component
+venv/bin/pip install -c venv/lib/python3.*/site-packages/homeassistant/package_constraints.txt habluetooth
 venv/bin/python -m pytest tests -q
 ```
 
@@ -95,6 +96,6 @@ venv/bin/python -m pytest tests -q
 
 ### Releasing
 
-1. Bump `version` in `custom_components/paradox_prt3/manifest.json`.
+1. Bump `version` in `custom_components/paradoxy/manifest.json`.
 2. Create a GitHub **release** (not only a tag) named `vX.Y.Z` with the same version; the
    `Release` workflow fails if they differ. HACS installs from releases.

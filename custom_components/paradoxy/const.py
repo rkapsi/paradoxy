@@ -1,6 +1,6 @@
 """Constants for the Paradox PRT3 / BUS2SER integration."""
 
-DOMAIN = "paradox_prt3"
+DOMAIN = "paradoxy"
 
 CONF_AREAS = "areas"
 CONF_ZONES = "zones"

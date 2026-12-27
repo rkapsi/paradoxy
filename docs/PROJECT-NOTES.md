@@ -57,7 +57,7 @@ without touching the monitoring company's setup.
 - First real-world checks to do: zone labels arrive via `ZL`; whether EVO192 emits G065 N001/N002
   (exit/entry delay) and G064 (armed) status events; what happens on `!` (buffer full) during the
   initial sync with many zones (there's a 50 ms gap between commands).
-- Install for testing without HACS: copy `custom_components/paradox_prt3` to
+- Install for testing without HACS: copy `custom_components/paradoxy` to
   `/config/custom_components/`, restart, add integration: host 10.20.33.238, port 4196, areas 1,
   zones = highest zone number, user code, allow-disarm off at first.
 - For HACS: push this repo to GitHub, fix the URLs in `manifest.json`, add as custom repository.

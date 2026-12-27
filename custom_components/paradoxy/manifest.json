@@ -1,5 +1,5 @@
 {
-  "domain": "paradox_prt3",
+  "domain": "paradoxy",
   "name": "Paradox PRT3 / BUS2SER",
   "codeowners": ["@rkapsi"],
   "config_flow": true,

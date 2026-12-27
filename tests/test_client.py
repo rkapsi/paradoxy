@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "custom_components" / "paradox_prt3"))
+sys.path.insert(0, str(ROOT / "custom_components" / "paradoxy"))
 sys.path.insert(0, str(ROOT / "tests"))
 
 from client import PRT3Client, PRT3CommandError  # noqa: E402

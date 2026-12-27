@@ -7,7 +7,7 @@ Read `docs/PROJECT-NOTES.md` first: hardware, panel programming, what is verifie
 Protocol PDF: `docs/paradox-ascii-protocol.pdf`.
 
 ## Layout
-- `custom_components/paradox_prt3/client.py` — protocol client, no HA imports. State lives in
+- `custom_components/paradoxy/client.py` — protocol client, no HA imports. State lives in
   `PanelState` (zones, areas, connected, comm_ok). Listeners are called on every change.
 - `__init__.py` — config entry setup; `entry.runtime_data` is the `PRT3Client`.
 - `config_flow.py` — user + options flow; validates by sending `RA001`.
@@ -32,7 +32,8 @@ Protocol PDF: `docs/paradox-ascii-protocol.pdf`.
 
 ## Dev
 ```
-python -m venv venv && venv/bin/pip install homeassistant pytest-homeassistant-custom-component
+python -m venv venv && venv/bin/pip install pytest-homeassistant-custom-component
+venv/bin/pip install -c venv/lib/python3.*/site-packages/homeassistant/package_constraints.txt habluetooth
 venv/bin/python -m pytest tests -q
 ```
 Real hardware for this project: EVO192 V3.20, BUS2SER V1.20, Waveshare RS232/485/422 to PoE ETH

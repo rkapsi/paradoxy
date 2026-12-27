@@ -17,6 +17,9 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install dependencies
-        run: pip install homeassistant pytest-homeassistant-custom-component
+        run: |
+          pip install pytest-homeassistant-custom-component
+          # pip may pick a newer habluetooth than the HA version pinned by the plugin supports
+          pip install -c "$(python -c 'import homeassistant, os; print(os.path.dirname(homeassistant.__file__))')/package_constraints.txt" habluetooth
       - name: Run tests
         run: python -m pytest tests -q
