@@ -1,4 +1,4 @@
-# paradox-prt3-ha
+# paradoxy
 
 Home Assistant custom integration (HACS) for Paradox EVO panels via a PRT3 / BUS2SER module
 over a TCP serial server. Pure asyncio, no MQTT.
